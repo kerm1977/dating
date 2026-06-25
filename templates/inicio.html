@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Descubrir — MatchApp{% endblock %}
+
+{% set flag_map = {'+502':'🇬🇹','+501':'🇧🇿','+504':'🇭🇳','+503':'🇸🇻','+505':'🇳🇮','+506':'🇨🇷','+507':'🇵🇦','+52':'🇲🇽'} %}
+{% block content %}
+<div class="page-wrapper">
+  <div class="swipe-container">
+
+    {% if candidates %}
+
+    {% for c in candidates %}
+    {% set p = c.profile %}
+    {% set fotos = p.get_fotos() if p else [] %}
+
+    <div class="swipe-stack{% if not loop.first %} d-none{% endif %}"
+         id="card-{{ loop.index0 }}" data-uid="{{ c.id }}">
+
+      <!-- ── Card ────────────────────────────────── -->
+      <div class="swipe-neon-border">
+      <div class="swipe-card">
+
+        {% if fotos %}
+
+        <!-- Photo progress dots -->
+        <div class="swipe-dots" id="dots-{{ loop.index0 }}">
+          {% for _ in fotos %}
+          <div class="swipe-dot{% if loop.first %} active{% endif %}"></div>
+          {% endfor %}
+        </div>
+
+        <!-- Tap zones (prev / next photo) -->
+        {% if fotos|length > 1 %}
+        <div class="swipe-tap-prev" onclick="prevPhoto({{ loop.index0 }})"></div>
+        <div class="swipe-tap-next" onclick="nextPhoto({{ loop.index0 }})"></div>
+        {% endif %}
+
+        <!-- Photos stacked, only first visible -->
+        {% for foto in fotos %}
+        <img src="{{ url_for('static', filename=foto) }}"
+             class="swipe-img{% if not loop.first %} d-none{% endif %}"
+             data-idx="{{ loop.index0 }}" alt="Foto {{ loop.index }}">
+        {% endfor %}
+
+        {% else %}
+
+        <!-- No photo fallback -->
+        <div class="swipe-no-photo">
+          <i class="bi bi-person-circle"></i>
+        </div>
+
+        {% endif %}
+
+        <!-- Bottom gradient overlay: name / age / location / tags -->
+        <div class="swipe-overlay">
+          <div class="swipe-name-row">
+            <span class="swipe-name">{{ c.nombre }}</span>
+            {% if p and p.edad %}<span class="swipe-age">, {{ p.edad }}</span>{% endif %}
+            {% if c.area_code and c.area_code in flag_map %}
+            <span style="font-size:1.2rem;line-height:1;">{{ flag_map[c.area_code] }}</span>
+            {% endif %}
+          </div>
+          {% if p and p.ciudad %}
+          <div class="swipe-location">
+            <i class="bi bi-geo-alt-fill"></i>
+            {{ p.ciudad }}{% if p.pais %}, {{ p.pais }}{% endif %}
+          </div>
+          {% endif %}
+          {% if p and p.intereses %}
+          <div class="swipe-tags">
+            {% for tag in p.intereses.split(',')[:3] %}
+            {% set t = tag.strip() %}
+            {% if t %}<span class="swipe-tag">{{ t }}</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% elif p and p.bio %}
+          <p class="swipe-bio mb-0">{{ p.bio[:80] }}{% if p.bio|length > 80 %}…{% endif %}</p>
+          {% endif %}
+        </div>
+
+      </div>
+      </div><!-- /swipe-neon-border -->
+      <!-- ─────────────────────────────────────────── -->
+
+      <!-- Floating action buttons (outside card) -->
+      <div class="swipe-actions">
+        <button type="button" class="btn-action-pass action-btn"
+                onclick="voteCandidate({{ c.id }}, true, this)" title="Pasar">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        <button type="button" class="btn-action-heart action-btn"
+                onclick="voteCandidate({{ c.id }}, false, this)" title="Me gusta">
+          <i class="bi bi-heart-fill"></i>
+        </button>
+      </div>
+
+    </div>
+    {% endfor %}
+
+    <!-- Profile counter nav -->
+    <div class="swipe-nav-row">
+      <button class="swipe-nav-btn" id="btnPrev" onclick="navigate(-1)" disabled>
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <span style="font-size:var(--font-xs);font-weight:600;color:var(--text-muted);" id="cardCounter">
+        1 / {{ candidates|length }}
+      </span>
+      <button class="swipe-nav-btn" id="btnNext" onclick="navigate(1)"
+              {% if candidates|length <= 1 %}disabled{% endif %}>
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+
+    {% else %}
+
+    <div class="glass-card text-center p-5 mt-4">
+      <i class="bi bi-heart-arrow display-1 text-muted mb-3 d-block"></i>
+      <h4>¡Has visto todos los perfiles!</h4>
+      <p class="text-muted mb-4">Vuelve más tarde para descubrir nuevas personas.</p>
+      <form method="POST" action="{{ url_for('profile.reset_vistos') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-primary-grad">
+          <i class="bi bi-arrow-clockwise me-2"></i>Volver a Mostrar
+        </button>
+      </form>
+    </div>
+
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- Match Toast -->
+<div class="position-fixed bottom-0 start-50 translate-middle-x mb-5 pb-4"
+     style="z-index:9999" id="matchToast" aria-live="assertive"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CSRF   = "{{ csrf_token() }}";
+const stacks = Array.from(document.querySelectorAll('.swipe-stack'));
+const total  = stacks.length;
+let current  = 0;
+const voted  = {};
+
+/* ── Photo navigation per card ─────────────────── */
+const photoIdx = {};   // stackIdx → current photo index
+
+function getPhotos(stackIdx) {
+  return Array.from(stacks[stackIdx]?.querySelectorAll('.swipe-img') || []);
+}
+function getDots(stackIdx) {
+  return Array.from(document.querySelectorAll(`#dots-${stackIdx} .swipe-dot`));
+}
+function setPhoto(stackIdx, idx) {
+  const photos = getPhotos(stackIdx);
+  const dots   = getDots(stackIdx);
+  if (!photos.length) return;
+  idx = Math.max(0, Math.min(idx, photos.length - 1));
+  photos.forEach((p, i) => p.classList.toggle('d-none', i !== idx));
+  dots.forEach((d, i)   => d.classList.toggle('active', i === idx));
+  photoIdx[stackIdx] = idx;
+}
+function prevPhoto(stackIdx) { setPhoto(stackIdx, (photoIdx[stackIdx] || 0) - 1); }
+function nextPhoto(stackIdx) { setPhoto(stackIdx, (photoIdx[stackIdx] || 0) + 1); }
+
+/* ── Card navigation ────────────────────────────── */
+function showCard(idx) {
+  stacks.forEach((s, i) => s.classList.toggle('d-none', i !== idx));
+  document.getElementById('btnPrev').disabled = idx === 0;
+  document.getElementById('btnNext').disabled = idx >= total - 1;
+  document.getElementById('cardCounter').textContent = (idx + 1) + ' / ' + total;
+  current = idx;
+  refreshButtons(idx);
+}
+
+function refreshButtons(idx) {
+  const uid  = stacks[idx]?.dataset.uid;
+  const btns = stacks[idx]?.querySelectorAll('.action-btn');
+  if (!btns) return;
+  const wasVoted = !!voted[uid];
+  btns.forEach(b => {
+    b.disabled     = wasVoted;
+    b.style.opacity = wasVoted ? '0.32' : '1';
+    b.style.cursor  = wasVoted ? 'not-allowed' : '';
+  });
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < total) showCard(next);
+}
+
+/* ── Vote ───────────────────────────────────────── */
+async function voteCandidate(uid, isPass, btn) {
+  if (voted[uid]) return;
+
+  const fd = new FormData();
+  fd.append('csrf_token', CSRF);
+  if (isPass) fd.append('pass', '1');
+
+  try {
+    const res = await fetch('/like/' + uid, {
+      method : 'POST',
+      headers: { 'Accept': 'application/json' },
+      body   : fd
+    });
+    if (!res.ok) return;
+
+    const data   = await res.json();
+    voted[uid]   = isPass ? 'pass' : 'like';
+    refreshButtons(current);
+
+    if (data.match) showMatchToast();
+    if (current < total - 1) setTimeout(() => navigate(1), 480);
+
+  } catch(e) { console.error(e); }
+}
+
+/* ── Match Toast ────────────────────────────────── */
+function showMatchToast() {
+  const t = document.getElementById('matchToast');
+  t.innerHTML = `
+    <div class="glass-card px-4 py-3 text-center"
+         style="border:2px solid var(--heart);border-radius:24px;min-width:220px;
+                box-shadow:0 8px 32px color-mix(in srgb,var(--heart) 40%,transparent);">
+      <div style="font-size:2.2rem;line-height:1;margin-bottom:.4rem;">💘</div>
+      <div style="font-weight:800;font-size:1.1rem;color:var(--text-main);">¡Es un Match!</div>
+      <p style="font-size:.8rem;color:var(--text-muted);margin:0.25rem 0 0;">Ahora pueden chatear</p>
+    </div>`;
+  setTimeout(() => t.innerHTML = '', 4000);
+}
+</script>
+{% endblock %}

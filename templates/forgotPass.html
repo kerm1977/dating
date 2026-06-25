@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Recuperar Acceso — MatchApp{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card">
+    <div class="text-center mb-4">
+      <i class="bi bi-key display-4 text-warning"></i>
+      <h3 class="fw-bold mt-2">Recuperar Acceso</h3>
+      <p class="text-muted small">Sube tu archivo llave y tu PIN para continuar.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.verify_key') }}" enctype="multipart/form-data"
+          id="forgotForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Archivo Llave (.key)</label>
+        <input type="file" name="key_file" class="form-control glass-input"
+               accept=".key" required>
+      </div>
+
+      <div class="field-group mb-4">
+        <i class="bi bi-pin-angle field-icon"></i>
+        <input type="password" name="pin" id="pinField" class="field-input"
+               placeholder="PIN de 6 dígitos" maxlength="6" pattern="\d{6}" required>
+        <button type="button" class="eye-btn" onclick="togglePass('pinField',this)">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+
+      <button type="submit" class="btn-primary-grad w-100 mb-3">
+        <i class="bi bi-shield-check me-2"></i>Verificar y Recuperar
+      </button>
+      <p class="text-center small">
+        <a href="{{ url_for('auth.login') }}" class="link-accent">← Volver al Login</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}

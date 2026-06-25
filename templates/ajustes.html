@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Ajustes — MatchApp{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+<div style="max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:1rem;">
+
+  <!-- Avatar + nombre -->
+  <div class="d-flex align-items-center gap-3 px-1 py-2">
+    <div class="settings-avatar">
+      {{ current_user.nombre[0]|upper }}{{ current_user.primer_apellido[0]|upper }}
+    </div>
+    <div>
+      <div class="fw-bold" style="font-size:1.05rem;">
+        {{ current_user.nombre }} {{ current_user.primer_apellido }}
+        {% if current_user.segundo_apellido %} {{ current_user.segundo_apellido }}{% endif %}
+      </div>
+      <div class="text-muted small">@{{ current_user.username }}</div>
+      {% if current_user.rol != 'regular' %}
+      <span class="badge bg-{{ 'danger' if current_user.rol=='superuser' else 'warning text-dark' }} mt-1">
+        {{ current_user.rol }}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Cuenta -->
+  <div>
+    <div class="settings-section-label">Cuenta</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div class="settings-row-icon"><i class="bi bi-envelope"></i></div>
+        <div class="flex-grow-1">
+          <div class="settings-row-label">Correo electrónico</div>
+          <div class="settings-row-value">{{ current_user.email }}</div>
+        </div>
+      </div>
+      {% if current_user.telefono %}
+      <div class="settings-row">
+        <div class="settings-row-icon"><i class="bi bi-phone"></i></div>
+        <div class="flex-grow-1">
+          <div class="settings-row-label">Teléfono</div>
+          <div class="settings-row-value">{{ current_user.area_code or '' }} {{ current_user.telefono }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="settings-row">
+        <div class="settings-row-icon"><i class="bi bi-calendar3"></i></div>
+        <div class="flex-grow-1">
+          <div class="settings-row-label">Miembro desde</div>
+          <div class="settings-row-value">{{ current_user.created_at.strftime('%d %b %Y') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Acciones -->
+  <div>
+    <div class="settings-section-label">General</div>
+    <div class="settings-card">
+      <a href="{{ url_for('profile.perfil') }}"
+         class="settings-row text-decoration-none" style="color:inherit;">
+        <div class="settings-row-icon"><i class="bi bi-person-circle"></i></div>
+        <div class="flex-grow-1 fw-semibold">Editar perfil</div>
+        <i class="bi bi-chevron-right text-muted small"></i>
+      </a>
+      {% if current_user.rol in ('admin','superuser') %}
+      <a href="{{ url_for('dashboard.index') }}"
+         class="settings-row text-decoration-none" style="color:inherit;">
+        <div class="settings-row-icon"
+             style="background:color-mix(in srgb,#dc3545 14%,transparent);color:#dc3545;">
+          <i class="bi bi-speedometer2"></i>
+        </div>
+        <div class="flex-grow-1 fw-semibold">Panel Admin</div>
+        <i class="bi bi-chevron-right text-muted small"></i>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}"
+         class="settings-row text-decoration-none">
+        <div class="settings-row-icon"
+             style="background:color-mix(in srgb,#dc3545 14%,transparent);color:#dc3545;">
+          <i class="bi bi-box-arrow-right"></i>
+        </div>
+        <div class="flex-grow-1 fw-semibold" style="color:#dc3545;">Cerrar Sesión</div>
+        <i class="bi bi-chevron-right text-muted small"></i>
+      </a>
+    </div>
+  </div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

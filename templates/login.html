@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Iniciar Sesión — MatchApp{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card glass-card">
+    <!-- Logo & Hero -->
+    <div class="text-center mb-4">
+      <div class="logo-circle mb-3">
+        <i class="bi bi-hearts"></i>
+      </div>
+      <h1 class="auth-title">MatchApp</h1>
+      <p class="auth-subtitle">Encuentra tu conexión perfecta</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-4">
+        <label class="form-label auth-label">Correo electrónico</label>
+        <div class="field-group">
+          <i class="bi bi-envelope field-icon"></i>
+          <input type="email" name="email" id="loginEmail" class="field-input"
+                 placeholder="tu@correo.com" required autocomplete="email">
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label auth-label">Contraseña</label>
+        <div class="field-group">
+          <i class="bi bi-lock field-icon"></i>
+          <input type="password" name="password" id="loginPass" class="field-input"
+                 placeholder="••••••••" required autocomplete="current-password">
+          <button type="button" class="eye-btn" onclick="togglePass('loginPass',this)">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary-grad w-100 mb-4 auth-btn">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+      </button>
+    </form>
+
+    <!-- Divider -->
+    <div class="auth-divider mb-4">
+      <span>O continúa con</span>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="auth-links">
+      <button type="button" class="auth-link-btn"
+              data-bs-toggle="modal" data-bs-target="#forgotModal">
+        <i class="bi bi-key"></i>
+        <span>Recuperar contraseña</span>
+      </button>
+      <a href="{{ url_for('auth.registro') }}" class="auth-link-btn">
+        <i class="bi bi-person-plus"></i>
+        <span>Crear cuenta</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Olvidé contraseña -->
+<div class="modal fade" id="forgotModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="glass-card modal-content border-0">
+      <div class="modal-header border-0">
+        <h5 class="modal-title"><i class="bi bi-key me-2"></i>Recuperar Acceso</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">
+          Sube tu archivo <strong>.key</strong> y tu PIN de seguridad para recuperar tu cuenta.
+        </p>
+        <form method="POST" action="{{ url_for('auth.verify_key') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Archivo llave (.key)</label>
+            <input type="file" name="key_file" class="form-control" accept=".key" required>
+          </div>
+          <div class="field-group mb-3">
+            <i class="bi bi-pin-angle field-icon"></i>
+            <input type="password" name="pin" class="field-input" placeholder="PIN de 6 dígitos"
+                   maxlength="6" pattern="\d{6}" required>
+            <button type="button" class="eye-btn" onclick="togglePass('pinForgot',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <button type="submit" class="btn-primary-grad w-100">Verificar y continuar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.logo-circle {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 40%, transparent);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.auth-title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.4rem;
+}
+.auth-subtitle {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+  margin-bottom: 0;
+}
+.auth-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.auth-btn {
+  padding: 1rem;
+  font-size: 0.9rem;
+  border-radius: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--divider);
+}
+.auth-divider span {
+  padding: 0 1rem;
+}
+.auth-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.auth-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.auth-link-btn:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.auth-link-btn i {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+</style>
+{% endblock %}

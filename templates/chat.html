@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Chat — MatchApp{% endblock %}
+{% set flag_map = {'+502':'🇬🇹','+501':'🇧🇿','+504':'🇭🇳','+503':'🇸🇻','+505':'🇳🇮','+506':'🇨🇷','+507':'🇵🇦','+52':'🇲🇽'} %}
+
+{% block content %}
+<div class="page-wrapper chat-layout">
+
+  <!-- Sidebar: lista de matches -->
+  <div class="chat-sidebar">
+    <div class="settings-section-label mb-2">Matches</div>
+    <div class="settings-card" style="padding:0.25rem 0;">
+      {% if matches %}
+      {% for match in matches %}
+      {% set partner = match.user2 if match.user1_id == current_user.id else match.user1 %}
+      <a href="{{ url_for('chat.chat_room', match_id=match.id) }}"
+         class="match-item {% if active_match and active_match.id==match.id %}active{% endif %}">
+        <div class="match-avatar">
+          {% if partner.profile and partner.profile.foto1 %}
+          <img src="{{ url_for('static', filename=partner.profile.foto1) }}" alt="">
+          {% else %}
+          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+                      background:color-mix(in srgb,var(--accent) 18%,transparent);
+                      color:var(--accent);font-weight:700;font-size:.9rem;">
+            {{ partner.nombre[0]|upper }}{{ partner.primer_apellido[0]|upper }}
+          </div>
+          {% endif %}
+        </div>
+        <div class="match-info">
+          <div class="fw-semibold small">
+            {{ partner.nombre }} {{ partner.primer_apellido }}
+            {% if partner.area_code %}{{ flag_map.get(partner.area_code, '') }}{% endif %}
+          </div>
+          <div class="text-muted" style="font-size:.72rem;">@{{ partner.username }}</div>
+        </div>
+      </a>
+      {% endfor %}
+      {% else %}
+      <div class="text-muted small text-center py-4 px-2">
+        <i class="bi bi-heart-arrow d-block fs-2 mb-2"></i>
+        Aún no tienes matches.<br>¡Sigue explorando!
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Área de chat -->
+  <div class="chat-main settings-card" style="border-radius:16px;">
+    {% if active_match %}
+    {% set partner = active_match.user2 if active_match.user1_id == current_user.id else active_match.user1 %}
+
+    <div class="chat-header pb-2 mb-3 d-flex align-items-center gap-3">
+      <div class="match-avatar" style="width:44px;height:44px;border-radius:50%;overflow:hidden;flex-shrink:0;">
+        {% if partner.profile and partner.profile.foto1 %}
+        <img src="{{ url_for('static', filename=partner.profile.foto1) }}"
+             style="width:100%;height:100%;object-fit:cover;" alt="">
+        {% else %}
+        <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+                    background:color-mix(in srgb,var(--accent) 18%,transparent);
+                    color:var(--accent);font-weight:700;">
+          {{ partner.nombre[0]|upper }}{{ partner.primer_apellido[0]|upper }}
+        </div>
+        {% endif %}
+      </div>
+      <div>
+        <div class="fw-bold" style="line-height:1.2;">
+          {{ partner.nombre }} {{ partner.primer_apellido }}
+          {% if partner.area_code %}{{ flag_map.get(partner.area_code, '') }}{% endif %}
+        </div>
+        <div class="text-muted small">@{{ partner.username }}</div>
+      </div>
+    </div>
+
+    <div class="messages-area" id="messagesArea">
+      {% for msg in messages %}
+      <div class="msg-bubble {% if msg.sender_id == current_user.id %}msg-me{% else %}msg-them{% endif %}">
+        <div class="bubble-text">{{ msg.contenido }}</div>
+        <div class="bubble-time">{{ msg.created_at.strftime('%H:%M') }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" id="msgInput" class="field-input flex-grow-1"
+             placeholder="Escribe un mensaje…" autocomplete="off">
+      <button class="btn-circle btn-heart" onclick="sendMsg()">
+        <i class="bi bi-send-fill"></i>
+      </button>
+    </div>
+
+    {% else %}
+    <div class="text-center text-muted d-flex flex-column align-items-center justify-content-center h-100">
+      <i class="bi bi-chat-heart display-3 mb-3" style="color:var(--accent);opacity:.3;"></i>
+      <div class="fw-semibold mb-1">Selecciona un match</div>
+      <div class="small">para comenzar a chatear</div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if active_match %}
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+<script>
+const MATCH_ID = {{ active_match.id }};
+const MY_ID = {{ current_user.id }};
+const socket = io();
+
+socket.on('connect', () => socket.emit('join', {match_id: MATCH_ID}));
+socket.on('disconnect', () => socket.emit('leave', {match_id: MATCH_ID}));
+
+socket.on('new_message', data => {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-bubble ' + (data.sender_id === MY_ID ? 'msg-me' : 'msg-them');
+  div.innerHTML = `<div class="bubble-text">${escHtml(data.contenido)}</div>
+                   <div class="bubble-time">${data.created_at}</div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+});
+
+function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const txt = input.value.trim();
+  if (!txt) return;
+  socket.emit('send_message', {match_id: MATCH_ID, contenido: txt});
+  input.value = '';
+}
+
+document.getElementById('msgInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMsg();
+});
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('messagesArea').scrollTop = 9999;
+</script>
+{% endif %}
+{% endblock %}

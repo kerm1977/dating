@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Descarga tu Llave — MatchApp{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card text-center">
+    <i class="bi bi-key display-3 text-warning mb-3"></i>
+    <h3 class="fw-bold mb-2">¡Importante!</h3>
+    <p class="text-muted mb-4">
+      Se generó una <strong>llave de seguridad</strong> única para tu cuenta.<br>
+      Este archivo cifrado contiene tus datos y es necesario para recuperar tu contraseña.<br>
+      <strong>Guárdalo en un lugar seguro. No se puede regenerar.</strong>
+    </p>
+
+    <a href="{{ url_for('auth.download_key_file') }}" class="btn-primary-grad d-inline-block mb-4">
+      <i class="bi bi-download me-2"></i>Descargar Llave (.key)
+    </a>
+
+    <div class="glass-card p-3 text-start small mb-4">
+      <p class="mb-1"><i class="bi bi-shield-check text-success me-1"></i> El archivo está cifrado y ofuscado.</p>
+      <p class="mb-1"><i class="bi bi-exclamation-triangle text-warning me-1"></i> Necesitarás este archivo + tu PIN para recuperar acceso.</p>
+      <p class="mb-0"><i class="bi bi-x-circle text-danger me-1"></i> Si lo pierdes, no hay forma de recuperar tu cuenta.</p>
+    </div>
+
+    <a href="{{ url_for('auth.login') }}" class="link-accent small">Ya descargué mi llave → Iniciar sesión</a>
+  </div>
+</div>
+{% endblock %}

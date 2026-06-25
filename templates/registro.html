@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Registro — MatchApp{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card glass-card" style="max-width: 500px;">
+    <!-- Logo & Hero -->
+    <div class="text-center mb-4">
+      <div class="logo-circle mb-3">
+        <i class="bi bi-person-plus"></i>
+      </div>
+      <h1 class="auth-title">Crear Cuenta</h1>
+      <p class="auth-subtitle">Únete a MatchApp y encuentra tu conexión</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.registro') }}" id="registroForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Identidad -->
+      <div class="mb-4">
+        <label class="form-label auth-label">Identidad</label>
+        <div class="settings-card" style="padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
+          <div class="row g-2">
+            <div class="col-6">
+              <div class="field-group">
+                <i class="bi bi-person field-icon"></i>
+                <input type="text" name="nombre" id="rNombre" class="field-input"
+                       placeholder="Nombre*" required autocomplete="off">
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="field-group">
+                <i class="bi bi-person field-icon"></i>
+                <input type="text" name="primer_apellido" id="rApellido1" class="field-input"
+                       placeholder="1er Apellido*" required autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div class="field-group">
+            <i class="bi bi-person field-icon"></i>
+            <input type="text" name="segundo_apellido" id="rApellido2" class="field-input"
+                   placeholder="2do Apellido (opcional)" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <i class="bi bi-at field-icon"></i>
+            <input type="text" name="username" id="rUsername" class="field-input"
+                   placeholder="Nombre de usuario*" required autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <!-- Contacto -->
+      <div class="mb-4">
+        <label class="form-label auth-label">Contacto</label>
+        <div class="settings-card" style="padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
+          <div class="field-group">
+            <i class="bi bi-envelope field-icon"></i>
+            <input type="email" name="email" id="rEmail" class="field-input"
+                   placeholder="Email*" required autocomplete="email">
+          </div>
+          <div class="d-flex gap-2">
+            <div class="field-group flex-shrink-0" style="width:105px;padding:0.6rem 0.7rem;">
+              <i class="bi bi-telephone field-icon"></i>
+              <select name="area_code" class="field-input" style="padding-left:0;min-width:0;">
+                {% for code, dial, country in codes %}
+                <option value="{{ dial }}" {% if dial == '+506' %}selected{% endif %}>{{ dial }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group flex-grow-1">
+              <i class="bi bi-phone field-icon"></i>
+              <input type="tel" name="telefono" id="rTel" class="field-input"
+                     placeholder="Teléfono*" required autocomplete="tel">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seguridad -->
+      <div class="mb-4">
+        <label class="form-label auth-label">Seguridad</label>
+        <div class="settings-card" style="padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
+          <div class="field-group">
+            <i class="bi bi-lock field-icon"></i>
+            <input type="password" name="password" id="rPass" class="field-input"
+                   placeholder="Contraseña*" required autocomplete="new-password">
+            <button type="button" class="eye-btn" onclick="togglePass('rPass',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="field-group">
+            <i class="bi bi-lock-fill field-icon"></i>
+            <input type="password" name="confirm_password" id="rPass2" class="field-input"
+                   placeholder="Confirmar Contraseña*" required autocomplete="new-password">
+            <button type="button" class="eye-btn" onclick="togglePass('rPass2',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="field-group">
+            <i class="bi bi-pin-angle field-icon"></i>
+            <input type="password" name="pin" id="rPin" class="field-input"
+                   placeholder="PIN de Seguridad (6 dígitos)*" maxlength="6"
+                   pattern="\d{6}" required autocomplete="off">
+            <button type="button" class="eye-btn" onclick="togglePass('rPin',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="alert-pin glass-card p-2 small text-muted" style="background:color-mix(in srgb, var(--accent) 10%, transparent);border:1px solid var(--glass-border);">
+            <i class="bi bi-shield-lock me-1" style="color:var(--accent);"></i>
+            Tu PIN de 6 dígitos es tu llave maestra para recuperar acceso. Guárdalo bien.
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary-grad w-100 mb-4 auth-btn">
+        <i class="bi bi-person-check me-2"></i>Crear Cuenta
+      </button>
+    </form>
+
+    <!-- Login link -->
+    <a href="{{ url_for('auth.login') }}" class="auth-link-btn">
+      <i class="bi bi-box-arrow-in-right"></i>
+      <span>¿Ya tienes cuenta? Inicia sesión</span>
+    </a>
+  </div>
+</div>
+
+<style>
+.logo-circle {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 40%, transparent);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.auth-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.4rem;
+}
+.auth-subtitle {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+  margin-bottom: 0;
+}
+.auth-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.auth-btn {
+  padding: 1rem;
+  font-size: 0.9rem;
+  border-radius: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.auth-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.auth-link-btn:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.auth-link-btn i {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+</style>
+{% endblock %}

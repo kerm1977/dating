@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}Mi Perfil — MatchApp{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="align-items:flex-start;padding-top:1.5rem;padding-bottom:2rem;">
+<div class="glass-card auth-card" style="max-width:520px;">
+
+  <!-- Header -->
+  <div class="text-center mb-4">
+    <div class="settings-avatar mx-auto mb-2">
+      {{ current_user.nombre[0]|upper }}{{ current_user.primer_apellido[0]|upper }}
+    </div>
+    <h2 class="fw-bold mb-0">Mi Perfil</h2>
+    <p class="text-muted small">@{{ current_user.username }}</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('profile.perfil') }}"
+        enctype="multipart/form-data" id="profileForm" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Fotos -->
+    <p class="small fw-semibold text-muted mb-2">
+      <i class="bi bi-images me-1"></i>Fotos de Perfil
+      <span class="fw-normal">(máx. 800 KB c/u)</span>
+    </p>
+    <div class="foto-grid mb-2">
+      {% for slot in [1,2,3] %}
+      {% set foto_val = profile['foto'~slot] if profile else None %}
+      <div class="foto-box" onclick="document.getElementById('foto{{slot}}').click()">
+        {% if foto_val %}
+        <img src="{{ url_for('static', filename=foto_val) }}"
+             class="foto-preview" id="previewFoto{{slot}}" alt="Foto {{slot}}">
+        <button type="button" class="foto-del-btn" id="delBtn{{slot}}"
+                onclick="event.stopPropagation(); deleteFoto({{slot}})" title="Eliminar foto">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        {% else %}
+        <img src="" class="foto-preview d-none" id="previewFoto{{slot}}" alt="">
+        <button type="button" class="foto-del-btn d-none" id="delBtn{{slot}}"
+                onclick="event.stopPropagation(); deleteFoto({{slot}})" title="Eliminar foto">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        {% endif %}
+        <div class="foto-placeholder {% if foto_val %}d-none{% endif %}" id="placeholder{{slot}}">
+          <i class="bi bi-plus-circle-dotted fs-2 text-muted"></i>
+          <span class="small text-muted">Foto {{slot}}</span>
+        </div>
+        <input type="file" name="foto{{slot}}" id="foto{{slot}}"
+               class="d-none" accept="image/*" onchange="previewFoto(this, {{slot}})">
+        <input type="hidden" name="delete_foto{{slot}}" id="delFlag{{slot}}" value="">
+      </div>
+      {% endfor %}
+    </div>
+    <div id="compressHint" class="alert-pin glass-card p-2 mb-3 small d-none">
+      <i class="bi bi-magic text-primary me-1"></i>
+      <span id="compressMsg">Procesando imagen…</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1"
+              data-bs-toggle="modal" data-bs-target="#compressorModal">
+        Compresor manual →
+      </button>
+    </div>
+
+    <hr style="border-color:var(--divider);" class="my-3">
+
+    <!-- Datos Personales -->
+    <p class="small fw-semibold text-muted mb-2">
+      <i class="bi bi-person me-1"></i>Datos Personales
+    </p>
+
+    <div class="row g-2 mb-2">
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-person field-icon"></i>
+          <input type="text" name="nombre" class="field-input" placeholder="Nombre"
+                 value="{{ current_user.nombre }}" oninput="forceNombre(this)" required>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-person field-icon"></i>
+          <input type="text" name="primer_apellido" class="field-input" placeholder="Primer apellido"
+                 value="{{ current_user.primer_apellido }}" oninput="forceNombre(this)" required>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group mb-2">
+      <i class="bi bi-person field-icon"></i>
+      <input type="text" name="segundo_apellido" class="field-input" placeholder="Segundo apellido (opcional)"
+             value="{{ current_user.segundo_apellido or '' }}" oninput="forceNombre(this)">
+    </div>
+
+    <div class="field-group mb-2">
+      <i class="bi bi-at field-icon"></i>
+      <input type="text" name="username" class="field-input" placeholder="Nombre de usuario"
+             value="{{ current_user.username }}" required>
+    </div>
+
+    <div class="field-group mb-2">
+      <i class="bi bi-envelope field-icon"></i>
+      <input type="email" name="email" class="field-input" placeholder="Correo electrónico"
+             value="{{ current_user.email }}" oninput="forceLower(this)" required>
+    </div>
+
+    <div class="d-flex gap-2 mb-3 align-items-stretch">
+      <div class="field-group flex-shrink-0" style="width:105px;padding:0.6rem 0.7rem;">
+        <i class="bi bi-flag field-icon"></i>
+        <select name="area_code" id="areaCodeSelect" class="field-input"
+                style="padding-left:0;min-width:0;">
+          <option value="">Cód.</option>
+          {% for _, dial, country in codes %}
+          <option value="{{ dial }}"
+                  {% if current_user.area_code == dial %}selected{% endif %}>{{ dial }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-group flex-grow-1">
+        <i class="bi bi-phone field-icon"></i>
+        <input type="tel" name="telefono" class="field-input" placeholder="Teléfono"
+               value="{{ current_user.telefono or '' }}" oninput="forceNumeros(this)">
+      </div>
+    </div>
+
+    <hr style="border-color:var(--divider);" class="my-3">
+
+    <!-- Perfil Público -->
+    <p class="small fw-semibold text-muted mb-2">
+      <i class="bi bi-globe me-1"></i>Perfil Público
+    </p>
+
+    <div class="row g-2 mb-2">
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-cake field-icon"></i>
+          <input type="number" name="edad" class="field-input" placeholder="Edad"
+                 value="{{ profile.edad or '' }}" min="18" max="99">
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-gender-ambiguous field-icon"></i>
+          <select name="genero" class="field-input" style="background:transparent;border:none;">
+            <option value="">Género</option>
+            {% for g in ['Bisexual','Lesbiana','Hetero','Curiosa','Prefiero No Decir'] %}
+            <option {% if profile and profile.genero==g %}selected{% endif %}>{{g}}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-geo-alt field-icon"></i>
+          <input type="text" name="ciudad" class="field-input" placeholder="Ciudad"
+                 value="{{ profile.ciudad or '' }}">
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="field-group">
+          <i class="bi bi-globe field-icon"></i>
+          <input type="text" name="pais" class="field-input" placeholder="País"
+                 value="{{ profile.pais or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group mb-2">
+      <i class="bi bi-stars field-icon"></i>
+      <input type="text" name="intereses" class="field-input"
+             placeholder="Intereses (ej: música, viajes, café)"
+             value="{{ profile.intereses or '' }}">
+    </div>
+
+    <div class="field-group mb-3">
+      <i class="bi bi-pen field-icon" style="align-self:start;margin-top:10px;"></i>
+      <textarea name="bio" class="field-input" rows="3"
+                placeholder="Cuéntanos sobre ti…"
+                style="resize:none;line-height:1.5;">{{ profile.bio or '' }}</textarea>
+    </div>
+
+    <button type="submit" class="btn-primary-grad w-100">
+      <i class="bi bi-check2 me-2"></i>Guardar Cambios
+    </button>
+  </form>
+
+</div>
+</div>
+
+<!-- Modal Compresor -->
+<div class="modal fade" id="compressorModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="glass-card modal-content border-0">
+      <div class="modal-header border-0">
+        <h5 class="modal-title"><i class="bi bi-image me-2"></i>Compresor de Imagen</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="compressForm" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="small fw-semibold">Selecciona imagen a comprimir</label>
+            <input type="file" name="imagen" id="compressInput" class="form-control" accept="image/*" required>
+          </div>
+          <div class="mb-3">
+            <label class="small fw-semibold">Calidad: <span id="qualityVal">75</span>%</label>
+            <input type="range" name="quality" id="qualityRange" class="form-range"
+                   min="20" max="95" value="75" oninput="qualityVal.textContent=this.value">
+          </div>
+          <button type="submit" class="btn-primary-grad w-100">
+            <i class="bi bi-download me-2"></i>Comprimir y Descargar
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MAX_FOTO_BYTES = 800 * 1024;
+let activeSlot = null;
+
+function updateCountryLabel(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('countryLabel').textContent = opt.dataset.country || '';
+}
+
+function setFotoPreview(slot, src) {
+  const img = document.getElementById('previewFoto' + slot);
+  img.src = src;
+  img.classList.remove('d-none');
+  document.getElementById('placeholder' + slot).classList.add('d-none');
+  document.getElementById('delBtn' + slot).classList.remove('d-none');
+  document.getElementById('delFlag' + slot).value = '';
+}
+
+function deleteFoto(slot) {
+  document.getElementById('delFlag' + slot).value = '1';
+  document.getElementById('foto' + slot).value = '';
+  const img = document.getElementById('previewFoto' + slot);
+  img.src = ''; img.classList.add('d-none');
+  document.getElementById('placeholder' + slot).classList.remove('d-none');
+  document.getElementById('delBtn' + slot).classList.add('d-none');
+}
+
+function compressAndSet(file, input, slot) {
+  activeSlot = slot;
+  const hint  = document.getElementById('compressHint');
+  const msg   = document.getElementById('compressMsg');
+  hint.classList.remove('d-none');
+  msg.textContent = 'Comprimiendo imagen…';
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = image.naturalWidth, h = image.naturalHeight;
+      const MAX_DIM = 1280;
+      if (w > MAX_DIM || h > MAX_DIM) {
+        const r = Math.min(MAX_DIM / w, MAX_DIM / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(image, 0, 0, w, h);
+
+      const tryCompress = (quality) => {
+        canvas.toBlob(blob => {
+          if (!blob) { msg.textContent = 'Error al comprimir.'; return; }
+          if (blob.size > MAX_FOTO_BYTES && quality > 0.3) {
+            tryCompress(quality - 0.1);
+            return;
+          }
+          const dt = new DataTransfer();
+          dt.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
+          input.files = dt.files;
+          setFotoPreview(slot, URL.createObjectURL(blob));
+          const kb = (blob.size / 1024).toFixed(0);
+          msg.textContent = '\u2713 Imagen comprimida a ' + kb + ' KB — lista para guardar';
+        }, 'image/jpeg', quality);
+      };
+      tryCompress(0.78);
+    };
+    image.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewFoto(input, slot) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > MAX_FOTO_BYTES) {
+    compressAndSet(file, input, slot);
+  } else {
+    const reader = new FileReader();
+    reader.onload = e => setFotoPreview(slot, e.target.result);
+    reader.readAsDataURL(file);
+  }
+}
+
+document.getElementById('compressForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await fetch("{{ url_for('profile.compress_image') }}", {method:'POST', body:fd});
+  if (res.ok) {
+    const blob = await res.blob();
+    if (activeSlot) {
+      const input = document.getElementById('foto' + activeSlot);
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
+      input.files = dt.files;
+      setFotoPreview(activeSlot, URL.createObjectURL(blob));
+      const kb = (blob.size / 1024).toFixed(0);
+      document.getElementById('compressMsg').textContent =
+        '\u2713 Foto ' + activeSlot + ' lista (' + kb + ' KB) \u2014 guarda el perfil';
+      bootstrap.Modal.getInstance(
+        document.getElementById('compressorModal')
+      ).hide();
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'imagen_comprimida.jpg';
+      a.click();
+    }
+  } else {
+    alert('Error al comprimir. Intenta de nuevo.');
+  }
+});
+</script>
+{% endblock %}

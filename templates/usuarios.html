@@ -1,0 +1,611 @@
+{% extends "base.html" %}
+{% block title %}Usuarios — MatchApp Admin{% endblock %}
+
+{% block head %}
+<style>
+/* ---- Usuarios: User Cards ---- */
+.uc-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0 0.5rem;
+}
+.uc-back {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-main);
+  font-size: 1rem;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.uc-back:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--glass-bg));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+.uc-title { font-size: var(--font-xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.uc-subtitle { font-size: var(--font-xs); color: var(--text-muted); margin-top: 2px; letter-spacing: 0.01em; }
+
+.uc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.uc-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: var(--glass-shadow);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+.uc-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+}
+.uc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow), 0 8px 24px rgba(0,0,0,0.1);
+}
+
+.uc-avatar {
+  width: 52px; height: 52px; min-width: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  flex-shrink: 0;
+}
+.uc-avatar.inactive {
+  background: linear-gradient(135deg, var(--text-muted), #64748b);
+  box-shadow: none;
+  opacity: 0.7;
+}
+
+.uc-body { flex: 1; min-width: 0; }
+
+.uc-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  line-height: 1;
+  margin-bottom: 0.2rem;
+}
+.uc-name {
+  font-size: var(--font-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uc-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: var(--font-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.uc-role.superuser { background: color-mix(in srgb, #ef4444 18%, transparent); color: #ef4444; border: 1px solid #ef444440; }
+.uc-role.admin     { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #d97706; border: 1px solid #f59e0b40; }
+.uc-role.regular   { background: color-mix(in srgb, var(--text-muted) 12%, transparent); color: var(--text-muted); border: 1px solid color-mix(in srgb, var(--text-muted) 20%, transparent); }
+
+.uc-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.uc-status.active   { background: #22c55e; box-shadow: 0 0 6px #22c55e80; }
+.uc-status.inactive { background: #64748b; }
+
+.uc-handle {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.5rem;
+}
+
+.uc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.uc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--input-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius: 20px;
+  padding: 2px 10px;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.uc-chip i { color: var(--accent); font-size: 0.7rem; }
+
+.uc-del-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, #ef4444 25%, transparent);
+  background: color-mix(in srgb, #ef4444 8%, transparent);
+  color: #ef4444;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.uc-del-btn:hover {
+  background: color-mix(in srgb, #ef4444 18%, transparent);
+  box-shadow: 0 4px 12px #ef444430;
+  transform: scale(1.08);
+}
+
+.uc-empty {
+  text-align: center;
+  padding: 3.5rem 1rem;
+  color: var(--text-muted);
+}
+.uc-empty i { font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.4; }
+.uc-empty p { font-size: var(--font-sm); margin: 0; }
+
+.uc-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+}
+.uc-page-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-main);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.uc-page-btn:hover { border-color: var(--accent); color: var(--accent); }
+.uc-page-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--heart));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.uc-page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 1rem;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-main);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.uc-page-nav:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper" style="padding-bottom:2rem;">
+<div style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem;">
+
+  <!-- Header -->
+  <div class="uc-header">
+    <a href="{{ url_for('dashboard.index') }}" class="uc-back">
+      <i class="bi bi-chevron-left"></i>
+    </a>
+    <div>
+      <div class="uc-title">Usuarios</div>
+      <div class="uc-subtitle" id="counterLabel">
+        {{ pagination.total }} usuario{{ 's' if pagination.total != 1 else '' }} registrado{{ 's' if pagination.total != 1 else '' }}
+      </div>
+    </div>
+    <div class="ms-auto text-end" style="flex-shrink:0;">
+      <div style="font-size:var(--font-xs);color:var(--text-muted);" id="pageLabel">
+        Pág. {{ pagination.page }} / {{ pagination.pages or 1 }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Buscador -->
+  <div>
+    <div class="settings-section-label">Buscar usuario</div>
+    <div class="field-group">
+      <i class="bi bi-search field-icon"></i>
+      <input type="text" id="searchInput" class="field-input"
+             placeholder="Nombre, email, ciudad, edad…"
+             value="{{ q }}" autocomplete="off">
+      <button type="button" class="eye-btn" id="clearBtn"
+              style="display:{{ 'flex' if q else 'none' }};"
+              onclick="clearSearch()">
+        <i class="bi bi-x-lg" style="font-size:.7rem;"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Lista de usuarios -->
+  <div>
+    <div class="settings-section-label d-flex justify-content-between">
+      <span>Resultados</span>
+    </div>
+    <div class="uc-grid" id="userList">
+      {% if users %}
+        {% for u in users %}
+        {% set p = u.profile %}
+        <div class="uc-card">
+          <div class="uc-avatar {% if not u.activo %}inactive{% endif %}">
+            {{ u.nombre[0]|upper }}{{ u.primer_apellido[0]|upper }}
+          </div>
+          <div class="uc-body">
+            <div class="uc-name-row">
+              <span class="uc-name">{{ u.nombre }} {{ u.primer_apellido }}{% if u.segundo_apellido %} {{ u.segundo_apellido }}{% endif %}</span>
+              <span class="uc-role {{ u.rol }}">{{ u.rol }}</span>
+              <span class="uc-status {% if u.activo %}active{% else %}inactive{% endif %}"
+                    title="{{ 'Activo' if u.activo else 'Inactivo' }}"></span>
+            </div>
+            <div class="uc-handle">@{{ u.username }} · {{ u.email }}</div>
+            <div class="uc-chips">
+              {% if u.area_code or u.telefono %}
+              <span class="uc-chip"><i class="bi bi-phone"></i>{{ u.area_code or '' }} {{ u.telefono or '' }}</span>
+              {% endif %}
+              {% if p and p.edad %}
+              <span class="uc-chip"><i class="bi bi-cake2"></i>{{ p.edad }} a.</span>
+              {% endif %}
+              {% if p and p.genero %}
+              <span class="uc-chip"><i class="bi bi-person"></i>{{ p.genero }}</span>
+              {% endif %}
+              {% if p and p.ciudad %}
+              <span class="uc-chip"><i class="bi bi-geo-alt"></i>{{ p.ciudad }}{% if p.pais %}, {{ p.pais }}{% endif %}</span>
+              {% endif %}
+              <span class="uc-chip"><i class="bi bi-calendar3"></i>{{ u.created_at.strftime('%d/%m/%Y') }}</span>
+            </div>
+          </div>
+          {% if current_user.rol == 'superuser' and u.rol != 'superuser' and u.id != current_user.id %}
+          <button type="button" class="uc-del-btn"
+                  onclick="openDeleteModal({{ u.id }}, '{{ u.username|e }}', '{{ (u.nombre + ' ' + u.primer_apellido)|e }}', '{{ u.email|e }}')">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="uc-empty">
+        <i class="bi bi-person-slash"></i>
+        <p>No se encontraron usuarios con ese criterio.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  <div id="paginationBar" class="uc-pagination">
+    {% if pagination.has_prev %}
+    <button class="uc-page-nav" onclick="goPage({{ pagination.prev_num }})">
+      <i class="bi bi-chevron-left"></i> Anterior
+    </button>
+    {% endif %}
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+      <button onclick="goPage({{ p }})"
+              class="uc-page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</button>
+      {% else %}
+      <span class="text-muted" style="line-height:36px;padding:0 4px;">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+    <button class="uc-page-nav" onclick="goPage({{ pagination.next_num }})">
+      Siguiente <i class="bi bi-chevron-right"></i>
+    </button>
+    {% endif %}
+  </div>
+
+</div>
+</div>
+
+<!-- =============================================
+     Modal Eliminar Usuario — 3 Confirmaciones
+     ============================================= -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:20px;overflow:hidden;">
+
+      <!-- PASO 1: Info + aviso -->
+      <div id="dStep1">
+        <div class="modal-header" style="border-bottom:1px solid var(--divider);">
+          <span class="fw-bold"><i class="bi bi-person-x-fill text-danger me-2"></i>Eliminar Usuario</span>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <div class="settings-avatar mx-auto mb-2" id="dAvatar" style="background:#dc3545;">--</div>
+            <div class="fw-semibold" id="dFullName">—</div>
+            <div class="text-muted small" id="dUserInfo">—</div>
+          </div>
+          <div class="glass-card p-3 text-center" style="border:1.5px solid #dc3545;border-radius:14px;">
+            <i class="bi bi-exclamation-triangle-fill text-danger fs-4 d-block mb-1"></i>
+            <div class="small fw-semibold">Esta acción eliminará permanentemente</div>
+            <div class="text-muted small">la cuenta, fotos, matches, mensajes y todos los datos del usuario.</div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid var(--divider);">
+          <button class="btn-primary-grad px-3" style="background:linear-gradient(135deg,#718096,#4a5568);" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn-primary-grad px-3" onclick="dGoStep(2)">Continuar <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </div>
+
+      <!-- PASO 2: Doble confirmación con checkbox -->
+      <div id="dStep2" style="display:none;">
+        <div class="modal-header" style="border-bottom:1px solid var(--divider);">
+          <span class="fw-bold text-danger"><i class="bi bi-shield-exclamation me-2"></i>Paso 2 de 3</span>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <i class="bi bi-shield-exclamation display-3 text-danger d-block mb-2"></i>
+            <div class="fw-bold" style="font-size:1rem;">Esta acción es IRREVERSIBLE</div>
+            <div class="text-muted small mt-1">No hay forma de recuperar los datos una vez eliminados.</div>
+          </div>
+          <div class="settings-card p-3" style="border-radius:14px;">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="dCheck1"
+                     onchange="updateStep2()">
+              <label class="form-check-label small" for="dCheck1">
+                Entiendo que todos los datos del usuario serán eliminados permanentemente.
+              </label>
+            </div>
+            <hr style="border-color:var(--divider);margin:.75rem 0;">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="dCheck2"
+                     onchange="updateStep2()">
+              <label class="form-check-label small" for="dCheck2">
+                Confirmo que tengo autorización para realizar esta acción.
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid var(--divider);">
+          <button class="btn-primary-grad px-3" style="background:linear-gradient(135deg,#718096,#4a5568);" onclick="dGoStep(1)"><i class="bi bi-arrow-left me-1"></i>Atrás</button>
+          <button class="btn-primary-grad px-3" id="dStep2Btn" disabled onclick="dGoStep(3)">Continuar <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </div>
+
+      <!-- PASO 3: Escribir username exacto -->
+      <div id="dStep3" style="display:none;">
+        <div class="modal-header" style="border-bottom:1px solid var(--divider);">
+          <span class="fw-bold text-danger"><i class="bi bi-keyboard me-2"></i>Paso 3 de 3 — Confirmación Final</span>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <i class="bi bi-keyboard display-3 text-muted d-block mb-2"></i>
+            <div class="fw-semibold">Escribe el username exacto para confirmar</div>
+            <div class="text-muted small mt-1">Debes escribir: <strong id="dUsernameHint" class="text-danger">—</strong></div>
+          </div>
+          <div class="field-group mt-2">
+            <i class="bi bi-at field-icon"></i>
+            <input type="text" id="dConfirmInput" class="field-input"
+                   placeholder="username exacto" autocomplete="off"
+                   oninput="checkFinalConfirm()">
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid var(--divider);">
+          <button class="btn-primary-grad px-3" style="background:linear-gradient(135deg,#718096,#4a5568);" onclick="dGoStep(2)"><i class="bi bi-arrow-left me-1"></i>Atrás</button>
+          <form method="POST" id="dDeleteForm" style="display:inline;margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" id="dDeleteBtn"
+                    class="btn-primary-grad px-3"
+                    style="background:linear-gradient(135deg,#dc3545,#9b1c2e);" disabled>
+              <i class="bi bi-trash3-fill me-1"></i>Eliminar Definitivamente
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SEARCH_URL   = "{{ url_for('dashboard.usuarios') }}";
+const IS_SUPERUSER = {{ (current_user.rol == 'superuser')|tojson }};
+const MY_ID        = {{ current_user.id }};
+let debounceTimer = null;
+let currentPage = {{ pagination.page }};
+let currentQ = {{ q|tojson }};
+
+const searchInput = document.getElementById('searchInput');
+const clearBtn    = document.getElementById('clearBtn');
+
+searchInput.addEventListener('input', () => {
+  clearBtn.style.display = searchInput.value ? 'flex' : 'none';
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    currentPage = 1;
+    fetchUsers(searchInput.value.trim(), 1);
+  }, 300);
+});
+
+function clearSearch() {
+  searchInput.value = '';
+  clearBtn.style.display = 'none';
+  currentPage = 1;
+  fetchUsers('', 1);
+  searchInput.focus();
+}
+
+function goPage(p) {
+  fetchUsers(searchInput.value.trim(), p);
+}
+
+const FLAG_MAP  = {'+502':'🇬🇹','+501':'🇧🇿','+504':'🇭🇳','+503':'🇸🇻','+505':'🇳🇮','+506':'🇨🇷','+507':'🇵🇦','+52':'🇲🇽'};
+const ROL_CLASS = { superuser:'bg-danger', admin:'bg-warning text-dark', regular:'bg-secondary' };
+
+/* ---- Delete modal ---- */
+let deleteTarget = null;
+
+function openDeleteModal(id, username, fullname, email) {
+  deleteTarget = { id, username };
+  const parts   = fullname.trim().split(' ');
+  const initials = parts.map(w => w[0]).join('').substring(0, 2).toUpperCase();
+  document.getElementById('dAvatar').textContent       = initials;
+  document.getElementById('dFullName').textContent     = fullname;
+  document.getElementById('dUserInfo').textContent     = '@' + username + ' · ' + email;
+  document.getElementById('dUsernameHint').textContent = username;
+  document.getElementById('dConfirmInput').value       = '';
+  document.getElementById('dCheck1').checked  = false;
+  document.getElementById('dCheck2').checked  = false;
+  document.getElementById('dStep2Btn').disabled  = true;
+  document.getElementById('dDeleteBtn').disabled = true;
+  document.getElementById('dDeleteForm').action = '/dashboard/delete/' + id;
+  dGoStep(1);
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function dGoStep(step) {
+  [1, 2, 3].forEach(s =>
+    document.getElementById('dStep' + s).style.display = (s === step ? '' : 'none')
+  );
+}
+
+function updateStep2() {
+  const ok = document.getElementById('dCheck1').checked && document.getElementById('dCheck2').checked;
+  document.getElementById('dStep2Btn').disabled = !ok;
+}
+
+function checkFinalConfirm() {
+  const val = document.getElementById('dConfirmInput').value.trim();
+  document.getElementById('dDeleteBtn').disabled = (val !== deleteTarget?.username);
+}
+
+async function fetchUsers(q, page) {
+  const params = new URLSearchParams({ q, page });
+  try {
+    const res = await fetch(SEARCH_URL + '?' + params, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderUsers(data);
+    renderPagination(data, q);
+    document.getElementById('counterLabel').textContent =
+      data.total + ' usuario' + (data.total !== 1 ? 's' : '') + ' encontrado' + (data.total !== 1 ? 's' : '');
+    document.getElementById('pageLabel').textContent =
+      'Pág. ' + data.page + '/' + (data.pages || 1);
+    currentPage = data.page;
+    currentQ = q;
+  } catch(e) { console.error(e); }
+}
+
+function renderUsers(data) {
+  const list = document.getElementById('userList');
+  if (!data.users.length) {
+    list.innerHTML = `
+      <div class="uc-empty">
+        <i class="bi bi-person-slash"></i>
+        <p>No se encontraron usuarios con ese criterio.</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = data.users.map(u => {
+    const initials  = (u.nombre[0] + u.primer_apellido[0]).toUpperCase();
+    const phone     = [u.area_code, u.telefono].filter(Boolean).join(' ');
+    const location  = [u.ciudad, u.pais].filter(Boolean).join(', ');
+    const fullname  = [u.nombre, u.primer_apellido, u.segundo_apellido].filter(Boolean).join(' ');
+    const avatarCls = u.activo ? '' : 'inactive';
+    const statusCls = u.activo ? 'active' : 'inactive';
+    const statusTip = u.activo ? 'Activo' : 'Inactivo';
+
+    const chips = [
+      phone    ? `<span class="uc-chip"><i class="bi bi-phone"></i>${phone}</span>` : '',
+      u.edad   ? `<span class="uc-chip"><i class="bi bi-cake2"></i>${u.edad} a.</span>` : '',
+      u.genero ? `<span class="uc-chip"><i class="bi bi-person"></i>${u.genero}</span>` : '',
+      location ? `<span class="uc-chip"><i class="bi bi-geo-alt"></i>${location}</span>` : '',
+      `<span class="uc-chip"><i class="bi bi-calendar3"></i>${u.created_at}</span>`,
+    ].filter(Boolean).join('');
+
+    const canDelete = IS_SUPERUSER && u.rol !== 'superuser' && u.id !== MY_ID;
+    const delBtn = canDelete ? `
+      <button type="button" class="uc-del-btn"
+        onclick="openDeleteModal(${u.id}, ${JSON.stringify(u.username)}, ${JSON.stringify(fullname)}, ${JSON.stringify(u.email)})">
+        <i class="bi bi-trash3"></i>
+      </button>` : '';
+
+    return `
+      <div class="uc-card">
+        <div class="uc-avatar ${avatarCls}">${initials}</div>
+        <div class="uc-body">
+          <div class="uc-name-row">
+            <span class="uc-name">${fullname}</span>
+            <span class="uc-role ${u.rol}">${u.rol}</span>
+            <span class="uc-status ${statusCls}" title="${statusTip}"></span>
+          </div>
+          <div class="uc-handle">@${u.username} · ${u.email}</div>
+          <div class="uc-chips">${chips}</div>
+        </div>
+        ${delBtn}
+      </div>`;
+  }).join('');
+}
+
+function renderPagination(data, q) {
+  const bar = document.getElementById('paginationBar');
+  if (data.pages <= 1) { bar.innerHTML = ''; return; }
+
+  let html = '';
+  if (data.has_prev) {
+    html += `<button class="uc-page-nav" onclick="goPage(${data.page - 1})"><i class="bi bi-chevron-left"></i> Anterior</button>`;
+  }
+  for (let p = 1; p <= data.pages; p++) {
+    const cls = p === data.page ? 'active' : '';
+    html += `<button onclick="goPage(${p})" class="uc-page-btn ${cls}">${p}</button>`;
+  }
+  if (data.has_next) {
+    html += `<button class="uc-page-nav" onclick="goPage(${data.page + 1})">Siguiente <i class="bi bi-chevron-right"></i></button>`;
+  }
+  bar.innerHTML = html;
+}
+</script>
+{% endblock %}
