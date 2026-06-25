@@ -221,38 +221,58 @@ small, .small { font-size: var(--font-xs); line-height: var(--lh-normal); }
   max-width: 420px;
   padding: 3rem 2.5rem;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
   border-radius: 28px;
   box-shadow: var(--glass-shadow), 0 4px 12px rgba(0,0,0,0.08);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   position: relative;
   overflow: hidden;
+  padding: 4px;
 }
+
+.auth-card > * {
+  position: relative;
+  z-index: 1;
+  background: var(--glass-bg);
+  border-radius: 24px;
+  padding: 3rem 2.5rem;
+  margin: -4px;
+}
+
+/* Rotating gradient border for auth cards */
 .auth-card::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
-  opacity: 0.5;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(
+    transparent,
+    #ff6b35,
+    transparent 25%
+  );
+  animation: nb-spin 3s linear infinite;
+  z-index: 0;
 }
+
+/* Color changing overlay for auth cards */
 .auth-card::after {
   content: '';
   position: absolute;
-  top: -50%;
-  left: -50%;
+  inset: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle at 30% 30%, var(--glass-reflection), transparent 50%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-.auth-card:hover::after {
-  opacity: 1;
+  background: conic-gradient(
+    transparent,
+    #ff6b35,
+    transparent 25%
+  );
+  animation: 
+    nb-spin 3s linear infinite,
+    nb-hue 15s step-start infinite;
+  z-index: 0;
+  filter: blur(4px);
+  opacity: 0.5;
 }
 
 /* ---- Field Groups ---- */
@@ -349,84 +369,65 @@ select.field-input {
 .swipe-stack { position: relative; padding-top: 24px; }
 
 /* ── Neon traveling border ──────────────────────── */
-@property --nb-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
 .swipe-neon-border {
   position: relative;
   border-radius: 30px;
   isolation: isolate;
-  line-height: 0;            /* remove inline gaps */
+  line-height: 0;
+  padding: 3px;
+  background: var(--glass-bg);
+  overflow: hidden;
 }
 
-/* Sharp traveling ring */
+/* Rotating gradient border */
 .swipe-neon-border::before {
   content: '';
   position: absolute;
-  inset: -2.5px;
-  border-radius: 30.5px;
-  z-index: -1;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
   background: conic-gradient(
-    from var(--nb-angle),
-    transparent   0deg,
-    #ff6b35      45deg,
-    #fff         68deg,
-    #ff6b35      90deg,
-    transparent 135deg
+    transparent,
+    #ff6b35,
+    transparent 25%
   );
-  animation:
-    nb-spin  3s  linear     infinite,
-    nb-hue  15s  step-start infinite;
+  animation: nb-spin 3s linear infinite;
+  z-index: -1;
 }
 
-/* Diffuse outer glow */
+/* Color changing overlay */
 .swipe-neon-border::after {
   content: '';
   position: absolute;
-  inset: -14px;
-  border-radius: 40px;
-  z-index: -2;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
   background: conic-gradient(
-    from var(--nb-angle),
-    transparent  0deg,
-    #ff6b35     58deg,
-    transparent 95deg
+    transparent,
+    #ff6b35,
+    transparent 25%
   );
-  animation:
-    nb-spin      3s  linear     infinite,
-    nb-hue-glow 15s  step-start infinite;
-  opacity: 0.55;
+  animation: 
+    nb-spin 3s linear infinite,
+    nb-hue 15s step-start infinite;
+  z-index: -1;
+  filter: blur(4px);
+  opacity: 0.5;
 }
 
 @keyframes nb-spin {
-  to { --nb-angle: 360deg; }
+  100% { transform: rotate(360deg); }
 }
 
-/* Each 3-second spin changes to the next navbar neon color:
-   0s  – orange  #ff6b35  (Descubrir)
-   3s  – gold    #ffd60a  (Admin)
-   6s  – green   #2dffaf  (Ajustes)
-   9s  – cyan    #00d4ff  (Perfil)
-   12s – magenta #f72585  (Chats) */
 @keyframes nb-hue {
-  0%   { filter: hue-rotate(0deg);   }
-  20%  { filter: hue-rotate(35deg);  }
-  40%  { filter: hue-rotate(137deg); }
-  60%  { filter: hue-rotate(165deg); }
-  80%  { filter: hue-rotate(310deg); }
-  100% { filter: hue-rotate(360deg); }
+  0%   { filter: hue-rotate(0deg) blur(4px); }
+  20%  { filter: hue-rotate(35deg) blur(4px); }
+  40%  { filter: hue-rotate(137deg) blur(4px); }
+  60%  { filter: hue-rotate(165deg) blur(4px); }
+  80%  { filter: hue-rotate(310deg) blur(4px); }
+  100% { filter: hue-rotate(360deg) blur(4px); }
 }
-@keyframes nb-hue-glow {
-  0%   { filter: hue-rotate(0deg)   blur(20px); }
-  20%  { filter: hue-rotate(35deg)  blur(20px); }
-  40%  { filter: hue-rotate(137deg) blur(20px); }
-  60%  { filter: hue-rotate(165deg) blur(20px); }
-  80%  { filter: hue-rotate(310deg) blur(20px); }
-  100% { filter: hue-rotate(360deg) blur(20px); }
-}
+
 /* ─────────────────────────────────────────────────── */
 
 /* ---- Card ---- */
